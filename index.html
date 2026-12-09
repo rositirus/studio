@@ -82,6 +82,8 @@ body.notes #notes{display:flex}
 #notes .r{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 #prompter{position:absolute;left:8%;right:8%;top:0;height:34%;overflow:hidden;display:none;pointer-events:none;
   background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.35));border-radius:0 0 12px 12px;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+#tpRemote{position:absolute;right:10px;top:10px;display:none;flex-direction:column;gap:6px;z-index:5}
+#tpRemote button{width:44px;height:38px;padding:0;background:rgba(20,22,28,.85);border-color:#444;font-size:14px}
 #prompter div{padding:0 4%;color:#fff;font-weight:500;line-height:1.35;white-space:pre-wrap;text-shadow:0 1px 3px #000;will-change:transform}
 .badge{position:absolute;top:8px;right:10px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px;display:none}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:60;font-size:14px}
@@ -107,7 +109,8 @@ body.notes #notes{display:flex}
         <button class="btn-rec" id="startBtn">Turn on camera &amp; mic</button>
       </div>
       <div class="countdown" id="countdown"></div>
-      <div id="prompter"><div id="prompterText"></div></div><span class="badge" id="pBadge">Teleprompter: only you see this</span>
+      <div id="prompter"><div id="prompterText"></div></div>
+      <div id="tpRemote"><button data-tp="play" title="Play / pause (T)">▶</button><button data-tp="up" title="Scroll up">▲</button><button data-tp="down" title="Scroll down">▼</button><button data-tp="smaller" title="Smaller text">A−</button><button data-tp="bigger" title="Bigger text">A+</button><button data-tp="slower" title="Slower">🐢</button><button data-tp="faster" title="Faster">🐇</button></div><span class="badge" id="pBadge">Teleprompter: only you see this</span>
     </div>
   </div>
   <div class="under">
@@ -144,6 +147,7 @@ body.notes #notes{display:flex}
   <div class="r" id="wc">0 words</div>
   <div class="r">Text size <input type="range" id="tpSize" min="18" max="56" value="30"></div>
   <div class="r">Scroll speed <input type="range" id="tpSpeed" min="0" max="10" value="3"> <button id="tpPlay">▶ Scroll</button> <button id="tpTop">⤒</button></div>
+  <div class="r"><button data-tp="up">▲ Up</button><button data-tp="down">▼ Down</button><button data-tp="smaller">A−</button><button data-tp="bigger">A+</button></div>
   <div class="r">Hotkeys: <kbd>T</kbd> start/stop scrolling · <kbd>↑</kbd><kbd>↓</kbd> nudge (when no slides)</div>
 </aside>
 <input type="file" id="bgFile" accept="image/*" hidden>
@@ -460,7 +464,7 @@ function boxes(){
       return {cam:{x:g,y:g,w:tw,h:th}, content:{x:g*2+tw+(tw-c.w)/2,y:(H-c.h)/2,w:c.w,h:c.h}};
     }
     if (L==='camBig'){ // StreamYard: camera fills left, slide overlaps on the right
-      const cw=Math.round(W*0.58), c=fit(ca,W*0.5,H*0.8);
+      const cw=Math.round(W*0.56), c=fit(ca,W*0.56,H*0.86);
       return {cam:{x:0,y:0,w:cw,h:H,flat:true}, content:{x:W-c.w-g*1.3,y:(H-c.h)/2,w:c.w,h:c.h,shadow:true}};
     }
     if (L==='slideBig'){ // slide big, camera column right
@@ -499,22 +503,30 @@ function render(){
   ctx.fillStyle=$('sBg').value; ctx.fillRect(0,0,W,H);
   if (bgImg) drawCover(bgImg,{x:0,y:0,w:W,h:H},false);
   const B=boxes(), r=Math.round(Math.min(W,H)*0.015);
+  const drawContentBox=()=>{
   if (B.content && content){
     const c=B.content, full=c.w===W&&c.h===H;
     if (c.shadow){ ctx.save(); ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=40; rr(c.x,c.y,c.w,c.h,r); ctx.fillStyle='#000'; ctx.fill(); ctx.restore(); }
     ctx.save(); if(!full){ rr(c.x,c.y,c.w,c.h,r); ctx.clip(); ctx.fillStyle='#000'; ctx.fillRect(c.x,c.y,c.w,c.h); }
     drawContain(content.el,c); ctx.restore();
   }
+  };
+  const drawCamBox=()=>{
   if (B.cam && camStream && camVideo.videoWidth){
     const c=B.cam; ctx.save();
     const path=()=>{ if(c.round){ctx.beginPath();ctx.arc(c.x+c.w/2,c.y+c.h/2,c.w/2,0,Math.PI*2);} else rr(c.x,c.y,c.w,c.h,(c.w===W||c.flat)?0:r); };
     if (c.bubble){ ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=30; path(); ctx.fillStyle='#000'; ctx.fill(); ctx.shadowColor='transparent'; }
     path(); ctx.clip(); ctx.filter=camFilter()||'none'; drawCover(camVideo,c,$('sMirror').checked);
-    const sk=+$('sSkin').value; if (sk){ ctx.globalAlpha=sk/100*0.55; ctx.filter=`blur(${Math.max(2,c.w/260)}px) brightness(1.06) saturate(1.05)`; drawCover(camVideo,c,$('sMirror').checked); ctx.globalAlpha=1; }
+    const sk=+$('sSkin').value; if (sk){ const m=$('sMirror').checked, sz=size(camVideo), px=Math.max(2,c.w/sz.w*sz.w/180);
+      ctx.globalCompositeOperation='lighten'; ctx.globalAlpha=Math.min(.85,sk/100*0.9); ctx.filter=`blur(${px}px)`; drawCover(camVideo,c,m);
+      ctx.globalCompositeOperation='soft-light'; ctx.globalAlpha=sk/100*0.25; ctx.filter=`blur(${px*3}px) sepia(.3) brightness(1.15)`; drawCover(camVideo,c,m);
+      ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
     ctx.filter='none'; ctx.restore();
     if (c.bubble){ ctx.save(); path(); ctx.lineWidth=Math.max(4,W/400); ctx.strokeStyle='#c86bfa'; ctx.stroke(); ctx.restore(); }
     nameTag(c);
   }
+  };
+  if (B.content&&B.content.shadow){ drawCamBox(); drawContentBox(); } else { drawContentBox(); drawCamBox(); }
   if (logoImg){ const s=size(logoImg), lw=W*(+$('sLogoSize').value/100), lh=lw*s.h/s.w, m=G(), pos=$('sLogoPos').value;
     ctx.drawImage(logoImg, pos[1]==='l'?m:W-lw-m, pos[0]==='t'?m:H-lh-m, lw, lh); }
 }
@@ -610,12 +622,17 @@ function tpSync(){
   $('prompterText').textContent=t || 'Write your script in Notes…';
   $('wc').textContent=(t.trim()?t.trim().split(/\s+/).length:0)+' words';
   $('prompterText').style.fontSize=$('tpSize').value+'px';
-  const on=$('tpOn').checked; $('prompter').style.display=on?'block':'none'; $('pBadge').style.display=on?'block':'none';
+  const on=$('tpOn').checked; $('prompter').style.display=on?'block':'none'; $('pBadge').style.display=on?'block':'none'; $('tpRemote').style.display=on?'flex':'none';
 }
 ['notesText','tpSize','tpOn'].forEach(id=>$(id).addEventListener('input',tpSync));
 $('tpOn').checked=store.get('tpOn',false); $('tpOn').addEventListener('change',()=>store.set('tpOn',$('tpOn').checked));
-function tpToggle(){ tpRun=!tpRun; $('tpPlay').textContent=tpRun?'⏸ Pause':'▶ Scroll'; if(tpRun&&!$('tpOn').checked){ $('tpOn').checked=true; tpSync(); } }
+function tpToggle(){ tpRun=!tpRun; $('tpPlay').textContent=tpRun?'⏸ Pause':'▶ Scroll'; document.querySelectorAll('[data-tp=play]').forEach(x=>x.textContent=tpRun?'⏸':'▶'); if(tpRun&&!$('tpOn').checked){ $('tpOn').checked=true; tpSync(); } }
 $('tpPlay').onclick=tpToggle;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-tp]'); if(!b) return; const a=b.dataset.tp, step=$('prompter').clientHeight*0.35;
+  if(a==='play') tpToggle(); if(a==='up') tpY-=step; if(a==='down') tpY+=step;
+  if(a==='smaller'||a==='bigger'){ const el=$('tpSize'); el.value=+el.value+(a==='bigger'?4:-4); store.set('tpSize',el.value); tpSync(); }
+  if(a==='slower'||a==='faster'){ const el=$('tpSpeed'); el.value=+el.value+(a==='faster'?1:-1); store.set('tpSpeed',el.value); }
+  document.querySelectorAll('[data-tp=play]').forEach(x=>x.textContent=tpRun?'⏸':'▶'); });
 $('tpTop').onclick=()=>{ tpY=0; };
 (function tpLoop(t){
   const dt=tpLast?(t-tpLast)/1000:0; tpLast=t;
