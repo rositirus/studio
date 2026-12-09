@@ -96,7 +96,8 @@ header .theme{padding:7px 10px}
 .layouts button{flex:none}
 footer{flex-wrap:wrap}
 @media(max-width:760px){
-  header{padding:8px 10px;gap:8px} header .logo{font-size:14px} header input{width:110px;font-size:13px}
+  header{padding:8px 10px;gap:8px} header .logo{font-size:14px} header input{width:auto;flex:1;min-width:0;font-size:13px} header .spacer{display:none}
+  #stageWrap{align-items:flex-start}
   #pauseBtn,#stopBtn,.btn-rec{padding:8px 12px}
   main{padding:8px;gap:8px}
   .layouts svg{width:56px;height:30px}
@@ -119,12 +120,13 @@ footer{flex-wrap:wrap}
   #tpRemote{flex-direction:row;top:auto;bottom:8px;right:8px;left:8px;justify-content:center;flex-wrap:wrap}
   .countdown{font-size:72px}
 }
+@media(max-width:430px){ header .logo span.t{display:none} }
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:60;font-size:14px}
 </style>
 </head>
 <body>
 <header>
-  <span class="logo">🎬 Rosi Studio</span>
+  <span class="logo">🎬<span class="t"> Rosi Studio</span></span>
   <input id="title" value="Untitled recording" aria-label="Recording name">
   <div class="spacer"></div>
   <span class="timer" id="timer"></span>
@@ -139,7 +141,6 @@ footer{flex-wrap:wrap}
     <div class="stage" id="stage">
       <canvas id="canvas"></canvas>
       <div class="hint" id="hint">
-        <div>Turn on your camera and mic to get started</div>
         <button class="btn-rec" id="startBtn">Turn on camera &amp; mic</button>
       </div>
       <div class="countdown" id="countdown"></div>
@@ -249,7 +250,7 @@ footer{flex-wrap:wrap}
           <video id="fxPreview" autoplay muted playsinline></video>
           <label class="f">Color filters</label>
           <div class="filters" id="filters"></div>
-          <label class="f">✨ Enhance skin appearance (soft, smooth glow)</label><input type="range" id="sSkin" min="0" max="100" value="0">
+          <label class="f">✨ Enhance skin appearance (smooths skin only, keeps eyes &amp; hair sharp)</label><input type="range" id="sSkin" min="0" max="100" value="0">
           <label class="f">Brightness</label><input type="range" id="sBright" min="80" max="150" value="110">
           <label class="f">Camera bubble shape</label>
           <select id="sShape"><option value="round">Round</option><option value="rounded">Rounded square</option></select>
@@ -443,20 +444,20 @@ $('pdfFile').onchange = async e => {
   const c = {kind:'pdf', el:document.createElement('canvas'), pdf, page:1, cache:{}};
   setContent(c); await renderSlide(); toast(`${pdf.numPages} slides loaded. Use ← → to move.`);
 };
-async function renderSlide(){
-  const c = content; if (!c || c.kind!=='pdf') return;
-  $('slideNum').textContent = `${c.page} / ${c.pdf.numPages}`;
-  if (!c.cache[c.page]){
-    const p = await c.pdf.getPage(c.page), v0 = p.getViewport({scale:1});
-    const vp = p.getViewport({scale: Math.max(W,H)*1.1 / Math.max(v0.width,v0.height)});
-    const cv = document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height;
-    await p.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise;
-    c.cache[c.page] = cv;
-  }
-  c.el = c.cache[c.page];
-  if (c.page < c.pdf.numPages) setTimeout(()=>{ if(content===c && !c.cache[c.page+1]) preload(c,c.page+1); },50);
+function getSlide(c,n){
+  if (!c.cache[n]) c.cache[n]=(async()=>{
+    const p=await c.pdf.getPage(n), v0=p.getViewport({scale:1});
+    const vp=p.getViewport({scale: Math.max(W,H)*1.1/Math.max(v0.width,v0.height)});
+    const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height;
+    await p.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise; return cv; })();
+  return c.cache[n];
 }
-async function preload(c,n){ const keep=c.page; c.page=n; await renderSlide.call(null); /* renders into cache */ c.page=keep; c.el=c.cache[keep]; $('slideNum').textContent=`${keep} / ${c.pdf.numPages}`; }
+async function renderSlide(){
+  const c=content; if(!c||c.kind!=='pdf') return; const n=c.page;
+  $('slideNum').textContent=`${n} / ${c.pdf.numPages}`;
+  const cv=await getSlide(c,n); if (content===c && c.page===n) c.el=cv;
+  if (n<c.pdf.numPages) getSlide(c,n+1);
+}
 function slide(d){ const c=content; if(!c||c.kind!=='pdf') return; const n=Math.min(Math.max(1,c.page+d),c.pdf.numPages); if(n!==c.page){ c.page=n; renderSlide(); } }
 $('prevSlide').onclick = ()=>slide(-1); $('nextSlide').onclick = ()=>slide(1);
 
@@ -527,10 +528,33 @@ function markFilter(){ document.querySelectorAll('[data-f]').forEach(b=>b.classL
 function camFilter(){ const b=+$('sBright').value; return [FILTERS[filter][1], b!==100?`brightness(${b/100})`:''].join(' ').trim(); }
 
 function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
-function drawCover(el,b,mirror){
+function drawCover(el,b,mirror,X=ctx){
   const s=size(el), k=Math.max(b.w/s.w,b.h/s.h), sw=b.w/k, sh=b.h/k;
-  ctx.save(); if (mirror){ ctx.translate(b.x*2+b.w,0); ctx.scale(-1,1); }
-  ctx.drawImage(el,(s.w-sw)/2,(s.h-sh)/2,sw,sh,b.x,b.y,b.w,b.h); ctx.restore();
+  X.save(); if (mirror){ X.translate(b.x*2+b.w,0); X.scale(-1,1); }
+  X.drawImage(el,(s.w-sw)/2,(s.h-sh)/2,sw,sh,b.x,b.y,b.w,b.h); X.restore();
+}
+/* beauty filter: find skin-coloured pixels, blur + brighten only there */
+const mC=document.createElement('canvas'), mX=mC.getContext('2d',{willReadFrequently:true});
+const bC=document.createElement('canvas'), bX=bC.getContext('2d');
+function skinLayer(c,mirror,sk){
+  const mw=160, mh=Math.max(1,Math.round(160*c.h/c.w)); mC.width=mw; mC.height=mh;
+  drawCover(camVideo,{x:0,y:0,w:mw,h:mh},mirror,mX);
+  const d=mX.getImageData(0,0,mw,mh), p=d.data;
+  const L=new Float32Array(mw*mh); for(let i=0,j=0;i<p.length;i+=4,j++) L[j]=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+  for(let y=0,j=0;y<mh;y++) for(let x=0;x<mw;x++,j++){ const i=j*4, r=p[i],g=p[i+1],b=p[i+2];
+    const cb=128-.168736*r-.331264*g+.5*b, cr=128+.5*r-.418688*g-.081312*b;
+    let skin = cb>75&&cb<128&&cr>135&&cr<178 && r>70 && r-g>15 && r-b>20;
+    if (skin && x>0&&y>0&&x<mw-1&&y<mh-1){ const e=Math.abs(L[j-1]-L[j+1])+Math.abs(L[j-mw]-L[j+mw]); if(e>38) skin=false; } // keep eyes, brows, lips sharp
+    p[i]=p[i+1]=p[i+2]=255; p[i+3]=skin?255:0; }
+  mX.putImageData(d,0,0);
+  const bw=Math.round(c.w/3), bh=Math.round(c.h/3); bC.width=bw; bC.height=bh;
+  bX.filter=`blur(${Math.max(1.2,bw/150)}px) brightness(1.08) saturate(1.04)`; drawCover(camVideo,{x:0,y:0,w:bw,h:bh},mirror,bX);
+  bX.filter=`blur(${Math.max(1.5,bw/140)}px)`; bX.globalCompositeOperation='destination-in'; bX.drawImage(mC,0,0,bw,bh);
+  bX.globalCompositeOperation='source-over'; bX.filter='none';
+  ctx.globalAlpha=Math.min(.75,sk/100*.8); ctx.drawImage(bC,c.x,c.y,c.w,c.h); ctx.globalAlpha=1;
+  // light overall glow
+  ctx.globalCompositeOperation='soft-light'; ctx.globalAlpha=sk/100*.18; ctx.fillStyle='#ffe2d0'; ctx.fillRect(c.x,c.y,c.w,c.h);
+  ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
 }
 function drawContain(el,b){
   const s=size(el), k=Math.min(b.w/s.w,b.h/s.h), w=s.w*k, h=s.h*k;
@@ -554,10 +578,7 @@ function render(){
     const path=()=>{ if(c.round){ctx.beginPath();ctx.arc(c.x+c.w/2,c.y+c.h/2,c.w/2,0,Math.PI*2);} else rr(c.x,c.y,c.w,c.h,(c.w===W||c.flat)?0:r); };
     if (c.bubble){ ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=30; path(); ctx.fillStyle='#000'; ctx.fill(); ctx.shadowColor='transparent'; }
     path(); ctx.clip(); ctx.filter=camFilter()||'none'; drawCover(camVideo,c,$('sMirror').checked);
-    const sk=+$('sSkin').value; if (sk){ const m=$('sMirror').checked, sz=size(camVideo), px=Math.max(2,c.w/sz.w*sz.w/180);
-      ctx.globalCompositeOperation='lighten'; ctx.globalAlpha=Math.min(.85,sk/100*0.9); ctx.filter=`blur(${px}px)`; drawCover(camVideo,c,m);
-      ctx.globalCompositeOperation='soft-light'; ctx.globalAlpha=sk/100*0.25; ctx.filter=`blur(${px*3}px) sepia(.3) brightness(1.15)`; drawCover(camVideo,c,m);
-      ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+    ctx.filter='none'; const sk=+$('sSkin').value; if (sk) skinLayer(c,$('sMirror').checked,sk);
     ctx.filter='none'; ctx.restore();
     if (c.bubble){ ctx.save(); path(); ctx.lineWidth=Math.max(4,W/400); ctx.strokeStyle='#c86bfa'; ctx.stroke(); ctx.restore(); }
     nameTag(c);
@@ -748,7 +769,7 @@ addEventListener('keydown',e=>{
 
 /* theme */
 const mq=matchMedia('(prefers-color-scheme: light)');
-function applyTheme(){ const t=$('sTheme').value, light=t==='light'||(t==='auto'&&mq.matches); document.body.classList.toggle('light',light); $('themeBtn').textContent=light?'☀️':'🌙'; }
+function applyTheme(){ const t=$('sTheme').value, light=t==='light'||(t==='auto'&&mq.matches); document.body.classList.toggle('light',light); $('themeBtn').textContent=light?'🌙':'☀️'; $('themeBtn').title=light?'Switch to dark':'Switch to light'; }
 $('sTheme').addEventListener('change',applyTheme); mq.addEventListener?.('change',applyTheme);
 $('themeBtn').onclick=()=>{ $('sTheme').value=document.body.classList.contains('light')?'dark':'light'; store.set('sTheme',$('sTheme').value); applyTheme(); };
 applyTheme();
