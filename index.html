@@ -6,10 +6,12 @@
 <title>Rosi Studio</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-:root{--bg:#111318;--panel:#1b1e26;--panel2:#252a35;--line:#2f3542;--text:#eef0f5;--muted:#9aa1b2;--accent:#a8c7ff;--accent2:#c86bfa;--rec:#ff5470}
+:root{--bg:#111318;--panel:#1b1e26;--panel2:#252a35;--line:#2f3542;--text:#eef0f5;--muted:#9aa1b2;--accent:#a8c7ff;--accentText:#0d1b33;--accent2:#c86bfa;--rec:#ff5470;--modal:#0e0f13;--tile:#5d6270;--tileOn:#3f4552;--sel:#13284a;--off:#4a2330;--offLine:#7a3346;color-scheme:dark}
+body.light{--bg:#f4f5f8;--panel:#ffffff;--panel2:#eef0f4;--line:#dcdfe6;--text:#1b1e26;--muted:#5f6675;--accent:#3b6fd8;--accentText:#ffffff;--modal:#ffffff;--tile:#c9ced8;--tileOn:#e3ebfb;--sel:#e3ebfb;--off:#fde7ea;--offLine:#f0a3b0;color-scheme:light}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+main,header,footer{min-width:0}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
 button:hover{border-color:var(--accent)}
@@ -17,13 +19,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
 select,input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 /* top bar */
 header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
-header .logo{font-weight:700}
+header .logo{font-weight:700;white-space:nowrap}
 header input{background:transparent;border:none;color:var(--muted);width:260px}
 header input:focus{outline:1px solid var(--line);color:var(--text)}
 .spacer{flex:1}
 .timer{font-variant-numeric:tabular-nums;color:var(--muted);min-width:56px;text-align:right}
 .timer.live{color:var(--rec);font-weight:600}
-.btn-rec{background:var(--accent);color:#0d1b33;border:none;font-weight:700;padding:9px 20px}
+.btn-rec{background:var(--accent);color:var(--accentText);border:none;font-weight:700;padding:9px 20px}
 .btn-rec.live{background:var(--rec);color:#fff}
 /* stage */
 main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;min-height:0}
@@ -34,15 +36,15 @@ main{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:120px;font-weight:700;background:rgba(0,0,0,.45)}
 .under{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}
 .layouts{display:flex;gap:8px}
-.layouts button{padding:5px;background:#5d6270;border:2px solid transparent;border-radius:8px;line-height:0}
-.layouts button.on{border-color:var(--accent);background:#3f4552}
+.layouts button{padding:5px;background:var(--tile);border:2px solid transparent;border-radius:8px;line-height:0}
+.layouts button.on{border-color:var(--accent);background:var(--tileOn)}
 .layouts svg{width:76px;height:40px}
 .slidectl{display:none;gap:6px;align-items:center;color:var(--muted);font-size:14px}
 /* bottom toolbar */
 footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line);position:relative}
 .tool{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:78px;padding:8px 10px;font-size:12px}
 .tool .ic{font-size:20px;line-height:1}
-.tool.off{background:#4a2330;border-color:#7a3346}
+.tool.off{background:var(--off);border-color:var(--offLine)}
 .tool.on{border-color:var(--accent)}
 .meter{width:46px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:#5ee39a}
@@ -54,13 +56,13 @@ footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:1
 .menu hr{border:none;border-top:1px solid var(--line);margin:4px 0}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}
-.box{background:#0e0f13;border:1px solid var(--line);border-radius:14px;width:min(920px,94vw);height:min(620px,90vh);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+.box{background:var(--modal);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(920px,94vw);height:min(620px,90vh);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 .box>h2{margin:0;padding:18px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:22px}
 .box>h2 button{background:none;border:none;font-size:22px}
 .settings{display:grid;grid-template-columns:220px 1fr;min-height:0}
 .tabs{background:var(--panel);padding:10px 0}
 .tabs button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:0;padding:12px 22px}
-.tabs button.on{background:#13284a;color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.tabs button.on{background:var(--sel);color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
 .pane{padding:22px 28px;overflow:auto;display:none}
 .pane.on{display:block}
 .pane label.f{display:block;color:var(--muted);font-size:13px;margin:16px 0 6px}
@@ -70,7 +72,7 @@ footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:1
 .pane video{width:100%;max-height:260px;background:#000;border-radius:8px;object-fit:cover}
 .pane video.mirror{transform:scaleX(-1)}
 .filters{display:flex;gap:10px;flex-wrap:wrap}
-.filters button.on{border-color:var(--accent);background:#13284a}
+.filters button.on{border-color:var(--accent);background:var(--sel)}
 .small{max-width:440px;height:auto;padding-bottom:20px}
 .small p{padding:0 24px;color:var(--muted)}
 .small .acts{display:flex;gap:10px;justify-content:flex-end;padding:0 24px}
@@ -78,17 +80,45 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
 body.notes main{margin-right:360px}
 #notes{position:fixed;top:57px;right:0;bottom:0;width:360px;background:var(--panel);border-left:1px solid var(--line);display:none;flex-direction:column;gap:10px;padding:16px;z-index:15}
 body.notes #notes{display:flex}
-#notes textarea{flex:1;background:#0e0f13;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:15px/1.5 system-ui;resize:none}
+#notes textarea{flex:1;background:var(--modal);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:15px/1.5 system-ui;resize:none}
 #notes .r{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 #prompter{position:absolute;left:8%;right:8%;top:0;height:34%;overflow:hidden;display:none;pointer-events:none;
   background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.35));border-radius:0 0 12px 12px;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 #tpRemote{position:absolute;right:10px;top:10px;display:none;flex-direction:column;gap:6px;z-index:5}
-#tpRemote button{width:44px;height:38px;padding:0;background:rgba(20,22,28,.85);border-color:#444;font-size:14px}
+#tpRemote button{width:44px;height:38px;padding:0;background:rgba(20,22,28,.85);border-color:#444;color:#fff;font-size:14px}
 #prompter div{padding:0 4%;color:#fff;font-weight:500;line-height:1.35;white-space:pre-wrap;text-shadow:0 1px 3px #000;will-change:transform}
 .badge{position:absolute;top:8px;right:10px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px;display:none}
 .credit{position:absolute;right:18px;bottom:12px;font-size:12px;line-height:1.5;color:var(--muted);text-align:right}
 .credit a{color:var(--accent);text-decoration:none}.credit a:hover{text-decoration:underline}
 @media(max-width:1100px){.credit{position:static;text-align:center;margin-left:12px}}
+header .theme{padding:7px 10px}
+.layouts{overflow-x:auto;max-width:100%;padding:2px}
+.layouts button{flex:none}
+footer{flex-wrap:wrap}
+@media(max-width:760px){
+  header{padding:8px 10px;gap:8px} header .logo{font-size:14px} header input{width:110px;font-size:13px}
+  #pauseBtn,#stopBtn,.btn-rec{padding:8px 12px}
+  main{padding:8px;gap:8px}
+  .layouts svg{width:56px;height:30px}
+  .under{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
+  footer{gap:6px;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+  .tool{min-width:0;flex:1;padding:6px 4px;font-size:11px}
+  .credit{position:static;width:100%;text-align:center;font-size:11px;margin:4px 0 0}
+  .menu{left:8px;right:8px;bottom:120px;min-width:0}
+  .box{width:100vw;height:100dvh;border-radius:0}
+  .settings{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .settings>div{min-width:0;min-height:0;overflow:auto}
+  .tabs{display:flex;overflow-x:auto;padding:0}
+  .tabs button{white-space:nowrap;padding:12px 14px}
+  .tabs button.on{box-shadow:inset 0 -3px var(--accent)}
+  .pane{padding:16px}
+  .pane select{min-width:0;width:100%}
+  body.notes main{margin-right:0;padding-bottom:calc(44dvh + 8px)}
+  body.notes footer{display:none}
+  #notes{top:auto;left:0;width:100%;height:44dvh;border-left:none;border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+  #tpRemote{flex-direction:row;top:auto;bottom:8px;right:8px;left:8px;justify-content:center;flex-wrap:wrap}
+  .countdown{font-size:72px}
+}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:60;font-size:14px}
 </style>
 </head>
@@ -98,6 +128,7 @@ body.notes #notes{display:flex}
   <input id="title" value="Untitled recording" aria-label="Recording name">
   <div class="spacer"></div>
   <span class="timer" id="timer"></span>
+  <button class="theme" id="themeBtn" title="Light / dark">🌙</button>
   <button id="pauseBtn" style="display:none">⏸ Pause</button>
   <button id="stopBtn" style="display:none">■ Stop &amp; save</button>
   <button class="btn-rec" id="recBtn">Record</button>
@@ -175,6 +206,8 @@ body.notes #notes{display:flex}
       </div>
       <div>
         <div class="pane on" data-pane="general">
+          <label class="f">App appearance</label>
+          <select id="sTheme"><option value="auto">Auto (follow my computer)</option><option value="light">Light</option><option value="dark">Dark</option></select>
           <label class="f">Resolution</label>
           <select id="sRes"><option value="720">High Definition (720p)</option><option value="1080" selected>Full High Definition (1080p)</option><option value="1440">Quad HD (1440p)</option></select>
           <label class="f">Orientation</label>
@@ -556,7 +589,7 @@ function applyRes(){
 function fitStage(){
   const wrap=$('stageWrap').getBoundingClientRect(), ar=W/H;
   let w=wrap.width, h=w/ar; if(h>wrap.height){ h=wrap.height; w=h*ar; }
-  $('stage').style.width=w+'px'; $('stage').style.height=h+'px';
+  $('stage').style.width=w+'px'; $('stage').style.height=h+'px'; if (window.tpSync) tpSync();
 }
 addEventListener('resize',fitStage);
 
@@ -576,7 +609,7 @@ $('tabs').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===b.dataset.tab)); };
 
-const SAVED=['sLogoPos','sLogoSize','sSkin','tpSize','tpSpeed','sRes','sBg','sName','sShowName','sCamRes','sMirror','sEcho','sNoise','sStereo','sGain','sMicVol','sBright','sShape','sSize','sFmt','sQual','sCount'];
+const SAVED=['sTheme','sLogoPos','sLogoSize','sSkin','tpSize','tpSpeed','sRes','sBg','sName','sShowName','sCamRes','sMirror','sEcho','sNoise','sStereo','sGain','sMicVol','sBright','sShape','sSize','sFmt','sQual','sCount'];
 SAVED.forEach(id=>{ const el=$(id), v=store.get(id,null); if(v!==null){ el.type==='checkbox'?el.checked=v:el.value=v; }
   el.addEventListener('change',()=>store.set(id, el.type==='checkbox'?el.checked:el.value)); });
 const o=store.get('orient','landscape'); document.querySelector(`[name=orient][value=${o}]`).checked=true;
@@ -621,11 +654,11 @@ let tpY=0, tpRun=false, tpLast=0;
 $('notesBtn').onclick=()=>{ document.body.classList.toggle('notes'); $('notesBtn').classList.toggle('on',document.body.classList.contains('notes')); setTimeout(fitStage,0); };
 $('closeNotes').onclick=()=>$('notesBtn').click();
 $('notesText').value=store.get('notes','');
-function tpSync(){
+window.tpSync=tpSync; function tpSync(){
   const t=$('notesText').value; store.set('notes',t);
   $('prompterText').textContent=t || 'Write your script in Notes…';
   $('wc').textContent=(t.trim()?t.trim().split(/\s+/).length:0)+' words';
-  $('prompterText').style.fontSize=$('tpSize').value+'px';
+  $('prompterText').style.fontSize=($('tpSize').value*Math.min(1.2,Math.max(.45,($('stage').clientWidth||900)/900)))+'px';
   const on=$('tpOn').checked; $('prompter').style.display=on?'block':'none'; $('pBadge').style.display=on?'block':'none'; $('tpRemote').style.display=on?'flex':'none';
 }
 ['notesText','tpSize','tpOn'].forEach(id=>$(id).addEventListener('input',tpSync));
@@ -713,6 +746,14 @@ addEventListener('keydown',e=>{
   else if (e.key==='ArrowLeft'||e.key==='PageUp'){ slide(-1); e.preventDefault(); }
 });
 
+/* theme */
+const mq=matchMedia('(prefers-color-scheme: light)');
+function applyTheme(){ const t=$('sTheme').value, light=t==='light'||(t==='auto'&&mq.matches); document.body.classList.toggle('light',light); $('themeBtn').textContent=light?'☀️':'🌙'; }
+$('sTheme').addEventListener('change',applyTheme); mq.addEventListener?.('change',applyTheme);
+$('themeBtn').onclick=()=>{ $('sTheme').value=document.body.classList.contains('light')?'dark':'light'; store.set('sTheme',$('sTheme').value); applyTheme(); };
+applyTheme();
+/* phones/tablets can't share their screen from a browser */
+if (!navigator.mediaDevices?.getDisplayMedia){ document.querySelectorAll('[data-act=screen],[data-act=ppt]').forEach(b=>b.style.display='none'); }
 /* init */
 markFilter(); applyRes(); listDevices(); setTool('camBtn',false); setTool('micBtn',false);
 </script>
