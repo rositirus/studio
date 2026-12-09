@@ -63,7 +63,8 @@ footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:1
 .tabs{background:var(--panel);padding:10px 0}
 .tabs button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:0;padding:12px 22px}
 .tabs button.on{background:var(--sel);color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
-.pane{padding:22px 28px;overflow:auto;display:none}
+.settings>div{min-height:0;overflow:auto}
+.pane{padding:22px 28px 40px;display:none}
 .pane.on{display:block}
 .pane label.f{display:block;color:var(--muted);font-size:13px;margin:16px 0 6px}
 .pane .chk{display:flex;gap:10px;align-items:center;margin:14px 0}
@@ -101,7 +102,13 @@ footer{flex-wrap:wrap}
   #pauseBtn,#stopBtn,.btn-rec{padding:8px 12px}
   main{padding:8px;gap:8px}
   .layouts svg{width:56px;height:30px}
-  .under{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
+  main{justify-content:flex-start}
+  #stageWrap{flex:none}
+  .under{width:100%;flex-direction:column;align-items:stretch;gap:8px}
+  .layouts{width:100%;padding-bottom:4px;scrollbar-width:none}
+  .layouts::-webkit-scrollbar{display:none}
+  .slidectl{justify-content:center;white-space:nowrap}
+  .slidectl button{padding:8px 18px}
   footer{gap:6px;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
   .tool{min-width:0;flex:1;padding:6px 4px;font-size:11px}
   .credit{position:static;width:100%;text-align:center;font-size:11px;margin:4px 0 0}
@@ -608,8 +615,10 @@ function applyRes(){
   canvas.width=W; canvas.height=H; ctx.imageSmoothingQuality='high'; fitStage();
 }
 function fitStage(){
-  const wrap=$('stageWrap').getBoundingClientRect(), ar=W/H;
-  let w=wrap.width, h=w/ar; if(h>wrap.height){ h=wrap.height; w=h*ar; }
+  const wrap=$('stageWrap').getBoundingClientRect(), ar=W/H, mob=innerWidth<=760;
+  const maxH=mob? innerHeight*0.55 : wrap.height;
+  let w=wrap.width, h=w/ar; if(h>maxH){ h=maxH; w=h*ar; }
+  if (mob) $('stageWrap').style.height=h+'px';
   $('stage').style.width=w+'px'; $('stage').style.height=h+'px'; if (window.tpSync) tpSync();
 }
 addEventListener('resize',fitStage);
