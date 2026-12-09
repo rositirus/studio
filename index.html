@@ -86,6 +86,9 @@ body.notes #notes{display:flex}
 #tpRemote button{width:44px;height:38px;padding:0;background:rgba(20,22,28,.85);border-color:#444;font-size:14px}
 #prompter div{padding:0 4%;color:#fff;font-weight:500;line-height:1.35;white-space:pre-wrap;text-shadow:0 1px 3px #000;will-change:transform}
 .badge{position:absolute;top:8px;right:10px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px;display:none}
+.credit{position:absolute;right:18px;bottom:12px;font-size:12px;line-height:1.5;color:var(--muted);text-align:right}
+.credit a{color:var(--accent);text-decoration:none}.credit a:hover{text-decoration:underline}
+@media(max-width:1100px){.credit{position:static;text-align:center;margin-left:12px}}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:60;font-size:14px}
 </style>
 </head>
@@ -128,6 +131,7 @@ body.notes #notes{display:flex}
   <button class="tool" id="presentBtn"><span class="ic">🖥️</span><span>Present</span></button>
   <button class="tool" id="notesBtn"><span class="ic">📝</span><span>Notes</span></button>
   <button class="tool" id="settingsBtn"><span class="ic">⚙️</span><span>Settings</span></button>
+  <div class="credit">Made with ♡ by <a href="https://www.rositirus.com/" target="_blank" rel="noopener">Rosi Tirus</a>.<br>If it’s helping you, you can <a href="https://ko-fi.com/rositirus" target="_blank" rel="noopener">☕ buy me a coffee</a></div>
   <div class="menu" id="presentMenu">
     <button data-act="pdf"><span>📑</span><span>Slides and PDFs<small>PowerPoint, Keynote, Google Slides, Canva: export as PDF, then upload</small></span></button>
     <button data-act="ppt"><span>📊</span><span>Present PowerPoint live<small>Share your PowerPoint window (with animations)</small></span></button>
